@@ -189,18 +189,30 @@ $('again').onclick=()=>search(cur.ip.text);
 $('mine').onclick=async()=>{say('Zjišťuji tvoji adresu…');try{await search((await get('https://ipwho.is/')).ip)}catch(e){say(e.message,true)}};
 // iPhone a iPad: systémová nabídka (Uložit do Souborů, otevřít v aplikaci, poslat). Jinde běžné stažení.
 const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+function download(f){const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function save(make){
   let f;try{f=make()}catch(e){return say('Soubor se nepodařilo vytvořit: '+e.message,true)}
   if(ios&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return say('Hotovo: '+f.name)}catch(e){if(e.name==='AbortError')return}
-  const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Soubor předán ke stažení: '+f.name);
+  download(f);say('Soubor předán ke stažení: '+f.name);
 }
 // Adresa zůstává jen v tomto prohlížeči.
 let addr='',sendNext=false;try{addr=localStorage.ipMail||''}catch{}
 const drawMail=()=>{$('mailinfo').hidden=!addr||!$('mailform').hidden;$('mailinfo').querySelector('span').textContent=addr};
 const askMail=next=>{sendNext=next;$('mailform').hidden=false;$('addr').value=addr;drawMail();$('addr').focus()};
-function sendMail(){
-  const a=el('a');a.href='mailto:'+encodeURIComponent(addr).replace(/%40/g,'@')+'?subject='+encodeURIComponent('IP Info: '+cur.ip.text)+'&body='+encodeURIComponent(lines().join('\r\n'));
-  document.body.append(a);a.click();a.remove();say('E-mail je připravený v poštovní aplikaci, stačí ho odeslat.');
+// Přílohy umí předat jen systémová nabídka sdílení; příjemce do ní vyplnit nejde, proto se adresa kopíruje do schránky.
+async function sendMail(){
+  let files;try{files=[makePDF(),makeDOCX(),makeTXT()]}catch(e){return say('Soubory se nepodařilo vytvořit: '+e.message,true)}
+  const title='IP Info: '+cur.ip.text;
+  if(navigator.canShare?.({files})){
+    let copied=false;const copy=navigator.clipboard?.writeText(addr).then(()=>{copied=true},()=>{});
+    try{const done=navigator.share({files,title});say('Vyber Mail a do pole Komu vlož adresu '+addr+'.');await done;await copy;
+      return say('Všechny 3 soubory předány.'+(copied?' Adresa '+addr+' je ve schránce.':''))}
+    catch(e){if(e.name==='AbortError')return say('Odeslání zrušeno.')}
+  }
+  // Prohlížeč neumí sdílet: soubory se stáhnou a otevře se zpráva s vyplněným příjemcem.
+  for(const f of files){download(f);await new Promise(r=>setTimeout(r,400))}
+  const a=el('a');a.href='mailto:'+encodeURIComponent(addr).replace(/%40/g,'@')+'?subject='+encodeURIComponent(title)+'&body='+encodeURIComponent(lines().join('\r\n'));
+  document.body.append(a);a.click();a.remove();say('Tento prohlížeč neumí přiložit soubory sám. Stáhly se 3 soubory, přetáhni je do otevřeného e-mailu.');
 }
 $('mail').onclick=()=>addr?sendMail():askMail(true);
 $('mailedit').onclick=()=>askMail(false);
