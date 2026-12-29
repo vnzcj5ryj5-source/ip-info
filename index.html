@@ -2,16 +2,18 @@
 <html lang="cs"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IP Info</title>
+<meta name="theme-color" content="#bdf2dc">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="IP Info">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#14202b,#eef3f7);--dim:light-dark(#55636f,#a3b1bd);--line:light-dark(#d8dfe5,#2b353e);--main:light-dark(#0a58ca,#7db2ff);--on:light-dark(#fff,#08182c);--err:light-dark(#b3261e,#ffb4ab)}
+:root{color-scheme:light;--bg:#bdf2dc;--field:#fff;--ink:#10261d;--dim:#3b5449;--line:#8fd3b8;--main:#0b5d46;--on:#fff;--err:#a3160f}
+html{background:var(--bg)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0 auto;max-width:760px;padding:24px 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif}
 h1{font-size:34px;line-height:1.1;margin:0 0 16px}h2{font-size:20px;margin:32px 0 4px}
 form,.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-input{flex:1 1 260px;height:48px;padding:0 12px;font:17px ui-monospace,Menlo,monospace;border:1px solid var(--dim);border-radius:10px;background:var(--bg);color:var(--ink)}
+input{flex:1 1 260px;height:48px;padding:0 12px;font:17px ui-monospace,Menlo,monospace;border:1px solid var(--dim);border-radius:10px;background:var(--field);color:var(--ink)}
 button{min-height:44px;padding:0 16px;font:600 16px -apple-system,system-ui,sans-serif;border:1px solid var(--main);border-radius:10px;background:none;color:var(--main);cursor:pointer}
 button.main{background:var(--main);color:var(--on)}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--main);outline-offset:2px}
