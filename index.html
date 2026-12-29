@@ -26,7 +26,7 @@ small,.note{color:var(--dim);font-size:14px}#msg{margin:8px 0;min-height:24px}.e
 <h1>IP Info</h1>
 <form id="form"><input id="ip" aria-label="IP adresa" placeholder="8.8.8.8 nebo 2001:4860:4860::8888" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
 <button class="main">Vyhledat</button><button type="button" id="mine">Moje adresa</button></form>
-<div class="row" id="actions" hidden><button id="pdf" class="main">Uložit PDF</button><button id="txt" class="main">Uložit TXT</button><button id="docx" class="main">Uložit DOCX</button><button id="mail" class="main">Odeslat e-mailem</button><button id="share" class="main">Odeslat 3 soubory</button><button id="again">Obnovit</button></div>
+<div class="row" id="actions" hidden><button id="pdf" class="main">Uložit PDF</button><button id="txt" class="main">Uložit TXT</button><button id="docx" class="main">Uložit DOCX</button><button id="mail" class="main">Odeslat e-mailem</button><button id="again">Obnovit</button></div>
 <form id="mailform" hidden><label for="addr">Na jaký e-mail mám výsledky posílat?</label><input id="addr" type="email" required autocomplete="email" placeholder="jmeno@example.com"><button class="main">Uložit e-mail</button></form>
 <p id="mailinfo" class="note" hidden>E-mail pro odesílání: <span></span> <button type="button" id="mailedit">Změnit</button></p>
 <div id="msg" role="status"></div><main id="out"></main>
@@ -104,7 +104,7 @@ function draw(){
     if(!s.rows)o.push(el('p','Načítám…'));else o.push(d);
     if(s.pos){const a=el('a','Zobrazit na mapě');a.href='https://maps.apple.com/?q='+encodeURIComponent(s.pos.replace(' ',''));a.target='_blank';a.rel='noopener';const p=el('p');p.append(a);o.push(p)}
     return o}));
-  const ready=cur.sections.every(s=>s.rows);$('actions').hidden=false;for(const i of['pdf','txt','docx','mail','share'])$(i).disabled=!ready;
+  const ready=cur.sections.every(s=>s.rows);$('actions').hidden=false;for(const i of['pdf','txt','docx','mail'])$(i).disabled=!ready;
 }
 function drawHist(){
   const h=$('hist');h.replaceChildren();if(!hist.length)return;const r=el('div');r.className='row';
@@ -203,14 +203,13 @@ function openMail(){
   const a=el('a');a.href='mailto:'+encodeURIComponent(addr).replace(/%40/g,'@')+'?subject='+encodeURIComponent('IP Info: '+cur.ip.text)+'&body='+encodeURIComponent(lines().join('\r\n'));
   document.body.append(a);a.click();a.remove();
 }
-function sendMail(){openMail();say('E-mail pro '+addr+' je připravený v poštovní aplikaci, stačí ho odeslat.')}
 // Přílohy umí předat jen systémová nabídka sdílení; příjemce do ní vyplnit nejde, proto se adresa kopíruje do schránky.
 async function sendFiles(){
   let files;try{files=[makePDF(),makeDOCX(),makeTXT()]}catch(e){return say('Soubory se nepodařilo vytvořit: '+e.message,true)}
   const title='IP Info: '+cur.ip.text;
   if(navigator.canShare?.({files})){
     let copied=false;const copy=navigator.clipboard?.writeText(addr).then(()=>{copied=true},()=>{});
-    try{const done=navigator.share({files,title});say('Vyber Mail a do pole Komu vlož adresu '+addr+'.');await done;await copy;
+    try{const done=navigator.share({files,title});say('Vyber Mail a do pole Komu vlož adresu '+addr+' (je zkopírovaná).');await done;await copy;
       return say('Všechny 3 soubory předány.'+(copied?' Adresa '+addr+' je ve schránce.':''))}
     catch(e){if(e.name==='AbortError')return say('Odeslání zrušeno.')}
   }
@@ -218,8 +217,7 @@ async function sendFiles(){
   for(const f of files){download(f);await new Promise(r=>setTimeout(r,400))}
   openMail();say('Tento prohlížeč neumí přiložit soubory sám. Stáhly se 3 soubory, přetáhni je do otevřeného e-mailu.');
 }
-$('mail').onclick=()=>addr?sendMail():askMail(sendMail);
-$('share').onclick=()=>addr?sendFiles():askMail(sendFiles);
+$('mail').onclick=()=>addr?sendFiles():askMail(sendFiles);
 $('mailedit').onclick=()=>askMail(null);
 $('mailform').onsubmit=e=>{e.preventDefault();addr=$('addr').value.trim();try{localStorage.ipMail=addr}catch{}$('mailform').hidden=true;drawMail();if(sendNext)sendNext();else say('E-mail uložen.')};
 drawMail();
