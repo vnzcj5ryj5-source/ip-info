@@ -209,7 +209,7 @@ async function sendFiles(){
   const title='IP Info: '+cur.ip.text;
   if(navigator.canShare?.({files})){
     let copied=false;const copy=navigator.clipboard?.writeText(addr).then(()=>{copied=true},()=>{});
-    try{const done=navigator.share({files,title});say('Vyber Mail a do pole Komu vlož adresu '+addr+' (je zkopírovaná).');await done;await copy;
+    try{const done=navigator.share({files,title});say('Vyber Mail a do pole Komu vlož adresu '+addr+'.');await done;await copy;
       return say('Všechny 3 soubory předány.'+(copied?' Adresa '+addr+' je ve schránce.':''))}
     catch(e){if(e.name==='AbortError')return say('Odeslání zrušeno.')}
   }
