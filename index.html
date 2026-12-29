@@ -20,12 +20,15 @@ button.main{background:var(--main);color:var(--on)}button:disabled{opacity:.5;cu
 dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
 small,.note{color:var(--dim);font-size:14px}#msg{margin:8px 0;min-height:24px}.err{color:var(--err)}a{color:var(--main)}
+#mailform label{flex:1 1 100%}[hidden]{display:none!important}
 #hist button{font:15px ui-monospace,Menlo,monospace}
 </style></head><body>
 <h1>IP Info</h1>
 <form id="form"><input id="ip" aria-label="IP adresa" placeholder="8.8.8.8 nebo 2001:4860:4860::8888" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
 <button class="main">Vyhledat</button><button type="button" id="mine">Moje adresa</button></form>
-<div class="row" id="actions" hidden><button id="pdf" class="main">Uložit PDF</button><button id="txt" class="main">Uložit TXT</button><button id="docx" class="main">Uložit DOCX</button><button id="again">Obnovit</button></div>
+<div class="row" id="actions" hidden><button id="pdf" class="main">Uložit PDF</button><button id="txt" class="main">Uložit TXT</button><button id="docx" class="main">Uložit DOCX</button><button id="mail" class="main">Odeslat e-mailem</button><button id="share" hidden>Odeslat PDF</button><button id="again">Obnovit</button></div>
+<form id="mailform" hidden><label for="addr">Na jaký e-mail mám výsledky posílat?</label><input id="addr" type="email" required autocomplete="email" placeholder="jmeno@example.com"><button class="main">Uložit e-mail</button></form>
+<p id="mailinfo" class="note" hidden>E-mail pro odesílání: <span></span> <button type="button" id="mailedit">Změnit</button></p>
 <div id="msg" role="status"></div><main id="out"></main>
 <section id="hist"></section>
 <p class="note">Údaje se při každém hledání stahují živě. Adresa se posílá službám ipwho.is, dns.google, stat.ripe.net a příslušnému registru IP adres. Poloha je jen odhad.</p>
@@ -101,7 +104,7 @@ function draw(){
     if(!s.rows)o.push(el('p','Načítám…'));else o.push(d);
     if(s.pos){const a=el('a','Zobrazit na mapě');a.href='https://maps.apple.com/?q='+encodeURIComponent(s.pos.replace(' ',''));a.target='_blank';a.rel='noopener';const p=el('p');p.append(a);o.push(p)}
     return o}));
-  const ready=cur.sections.every(s=>s.rows);$('actions').hidden=false;for(const i of['pdf','txt','docx'])$(i).disabled=!ready;
+  const ready=cur.sections.every(s=>s.rows);$('actions').hidden=false;for(const i of['pdf','txt','docx','mail','share'])$(i).disabled=!ready;
 }
 function drawHist(){
   const h=$('hist');h.replaceChildren();if(!hist.length)return;const r=el('div');r.className='row';
@@ -150,9 +153,9 @@ function fileName(ext){
 }
 const heading=()=>['IP Info: '+cur.ip.text,'Vytvořeno '+cur.date.toLocaleString('cs')];
 // Značka BOM na začátku: textové editory podle ní správně poznají češtinu.
+const lines=()=>[...heading(),...cur.sections.flatMap(s=>['',s.title.toUpperCase(),...s.rows.map(([k,v])=>k+': '+v.replace(/\n/g,', '))])];
 function makeTXT(){
-  const t=[...heading(),...cur.sections.flatMap(s=>['',s.title.toUpperCase(),...s.rows.map(([k,v])=>k+': '+v.replace(/\n/g,', '))])];
-  return new File(['\ufeff'+t.join('\r\n')+'\r\n'],fileName('txt'),{type:'text/plain'});
+  return new File(['\ufeff'+lines().join('\r\n')+'\r\n'],fileName('txt'),{type:'text/plain'});
 }
 // ZIP bez komprese, obal formátu DOCX.
 function zip(files){
@@ -191,6 +194,21 @@ async function save(make){
   if(ios&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return say('Hotovo: '+f.name)}catch(e){if(e.name==='AbortError')return}
   const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Soubor předán ke stažení: '+f.name);
 }
+// Adresa zůstává jen v tomto prohlížeči.
+let addr='',sendNext=false;try{addr=localStorage.ipMail||''}catch{}
+const drawMail=()=>{$('mailinfo').hidden=!addr||!$('mailform').hidden;$('mailinfo').querySelector('span').textContent=addr};
+const askMail=next=>{sendNext=next;$('mailform').hidden=false;$('addr').value=addr;drawMail();$('addr').focus()};
+function sendMail(){
+  const a=el('a');a.href='mailto:'+encodeURIComponent(addr).replace(/%40/g,'@')+'?subject='+encodeURIComponent('IP Info: '+cur.ip.text)+'&body='+encodeURIComponent(lines().join('\r\n'));
+  document.body.append(a);a.click();a.remove();say('E-mail je připravený v poštovní aplikaci, stačí ho odeslat.');
+}
+$('mail').onclick=()=>addr?sendMail():askMail(true);
+$('mailedit').onclick=()=>askMail(false);
+$('mailform').onsubmit=e=>{e.preventDefault();addr=$('addr').value.trim();try{localStorage.ipMail=addr}catch{}$('mailform').hidden=true;drawMail();if(sendNext)sendMail();else say('E-mail uložen.')};
+// Na iPhonu otevírá stejnou nabídku už Uložit PDF.
+try{$('share').hidden=ios||!navigator.canShare?.({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})}catch{}
+$('share').onclick=async()=>{try{await navigator.share({files:[makePDF()]})}catch(e){if(e.name!=='AbortError')say('PDF se nepodařilo odeslat: '+e.message,true)}};
+drawMail();
 $('pdf').onclick=()=>save(makePDF);$('txt').onclick=()=>save(makeTXT);$('docx').onclick=()=>save(makeDOCX);
 drawHist();
 }</script></body></html>
