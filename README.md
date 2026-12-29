@@ -1,1 +1,4 @@
 # ip-info
+Živé údaje o adrese IPv4 a IPv6 s uložením do PDF. Celá aplikace je v `index.html`, běží v prohlížeči a nepotřebuje server ani klíče.
+
+Zdroje: ipwho.is, dns.google, stat.ripe.net a regionální registry IP adres (RDAP).
